@@ -1,0 +1,102 @@
+const http = require("http");
+
+const PORT = process.env.PORT || 3000;
+
+const konstituciya = {
+  sarlavha: "Konstituciya — Davlatning Asosiy Qonuni",
+  sanaUz: "8-dekabr — O‘zbekiston Respublikasi Konstitutsiyasi kuni",
+  sanaQr: "9-aprel — Qoraqalpog‘iston Respublikasi Konstituciyasi kuni",
+  tamoyillar: [
+    "Xalq hokimiyatchiligi",
+    "Inson huquq va erkinliklarining ustuvorligi",
+    "Qonun ustuvorligi",
+    "Ta'lim olish huquqi"
+  ],
+  moddalar: [
+    {
+      modda: "1-modda",
+      mazmuni: "O‘zbekiston — boshqaruvning respublika shakliga ega bo‘lgan suveren, demokratik, huquqiy, ijtimoiy va dunyoviy davlat."
+    },
+    {
+      modda: "13-modda",
+      mazmuni: "O‘zbekiston Respublikasida demokratiya umuminsoniy prinsiplarga asoslanadi, ularga ko‘ra inson, uning hayoti, erkinligi, sha'ni, qadr-qimmati va boshqa ajralmas huquqlari oliy qadriyat hisoblanadi."
+    },
+    {
+      modda: "50-modda",
+      mazmuni: "Har kim ta'lim olish huquqiga ega. Davlat uzluksiz ta'lim tizimi, uning har xil turlari va shakllari rivojlanishini ta'minlaydi."
+    }
+  ]
+};
+
+// Yordamchi funksiyalar
+const sendJson = (res, data, status = 200) => {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify({ status: "ok", ...data }, null, 2));
+};
+
+const sendHtml = (res, title, content, status = 200) => {
+  res.writeHead(status, { "Content-Type": "text/html; charset=utf-8" });
+  res.end(`
+    <!DOCTYPE html>
+    <html lang="uz">
+    <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>${title}</title>
+      <style>
+        body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #e0f2fe, #ecfdf5); color: #1f2937; margin: 0; padding: 32px 16px; }
+        .container { max-width: 720px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 30px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08); border-top: 6px solid #0284c7; }
+        h1 { color: #0369a1; margin-top: 0; }
+        .box { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #0284c7; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+        ul { padding-left: 20px; }
+        .footer { margin-top: 24px; padding-top: 14px; border-top: 1px solid #e2e8f0; font-size: 14px; color: #475569; }
+        a { color: #0284c7; font-weight: bold; text-decoration: none; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        ${content}
+        <div class="footer">
+          Muallif: <strong>SarbinazM</strong> | <a href="/">Asosiy sahifa</a> | <a href="/api/konstituciya">JSON API</a>
+        </div>
+      </div>
+    </body>
+    </html>
+  `);
+};
+
+const renderBox = (innerHtml) => `<div class="box">${innerHtml}</div>`;
+
+// Marshrutlar
+const routes = {
+  "/api/konstituciya": (res) => sendJson(res, { data: konstituciya }),
+
+  "/": (res) => {
+    const tamoyillarHtml = `<ul>${konstituciya.tamoyillar.map((t) => `<li>${t}</li>`).join("")}</ul>`;
+    const moddalarHtml = konstituciya.moddalar
+      .map((m) => renderBox(`<strong>${m.modda}:</strong><p>${m.mazmuni}</p>`))
+      .join("");
+
+    const content = `
+      <h1>${konstituciya.sarlavha}</h1>
+      ${renderBox(`<p><strong>${konstituciya.sanaUz}</strong></p><p><strong>${konstituciya.sanaQr}</strong></p>`)}
+      <h2>Asosiy tamoyillar</h2>
+      ${tamoyillarHtml}
+      <h2>Muhim moddalar</h2>
+      ${moddalarHtml}
+    `;
+
+    sendHtml(res, konstituciya.sarlavha, content);
+  }
+};
+
+const server = http.createServer((req, res) => {
+  const handler = routes[req.url];
+  if (handler) return handler(res);
+
+  sendHtml(res, "404 — Sahifa topilmadi", `<h1>404 — Sahifa topilmadi</h1><p>Iltimos, asosiy sahifaga qayting.</p>`, 404);
+});
+
+server.listen(PORT, () => {
+  console.log(`Server ishga tushdi: http://localhost:${PORT}`);
+});
